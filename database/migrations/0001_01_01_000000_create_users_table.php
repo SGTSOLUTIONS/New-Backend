@@ -16,7 +16,15 @@ return new class extends Migration
             $table->string('name');
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
+            $table->string('phone');
+            $table->string('address');
+            $table->string('profile');
             $table->string('password');
+             $table->enum('role', [
+                'admin',
+                'leader',
+            ])->default('leader');
+
             $table->rememberToken();
             $table->timestamps();
         });
