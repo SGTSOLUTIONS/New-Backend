@@ -1,4 +1,5 @@
 <?php
+// app/Models/Project.php
 
 namespace App\Models;
 
@@ -35,7 +36,7 @@ class Project extends Model
         'work_completed_percentage',
         'work_completed_details',
         'status',
-        'remarks',
+        'remarks'
     ];
 
     protected $casts = [
@@ -50,6 +51,73 @@ class Project extends Model
         'balance_amount' => 'decimal:2',
         'work_order_amount' => 'decimal:2',
         'pre_invoice_amount' => 'decimal:2',
-        'work_completed_percentage' => 'decimal:2',
+        'work_completed_percentage' => 'decimal:2'
     ];
+
+    // Relationships
+    public function invoices()
+    {
+        return $this->hasMany(ProjectInvoice::class);
+    }
+
+    public function expenses()
+    {
+        return $this->hasMany(ProjectExpense::class);
+    }
+
+    public function payments()
+    {
+        return $this->hasMany(ProjectPayment::class);
+    }
+
+    // Accessors for calculated fields
+    public function getTotalInvoiceAmountAttribute()
+    {
+        return $this->invoices()->sum('invoice_amount');
+    }
+
+    public function getTotalReceivedAmountAttribute()
+    {
+        return $this->invoices()->sum('received_amount');
+    }
+
+    public function getTotalExpenseAmountAttribute()
+    {
+        return $this->expenses()->sum('expense_amount');
+    }
+
+    public function getNetProfitAttribute()
+    {
+        return $this->total_invoice_amount - $this->total_expense_amount;
+    }
+
+    public function getPendingInvoiceAmountAttribute()
+    {
+        return $this->invoices()->sum('pending_amount');
+    }
+
+    // Scopes
+    public function scopeActive($query)
+    {
+        return $query->where('status', 'active');
+    }
+
+    public function scopeCompleted($query)
+    {
+        return $query->where('status', 'completed');
+    }
+
+    // Helper method to update project totals
+    public function updateProjectTotals()
+    {
+        $totalIncome = $this->invoices()->sum('received_amount');
+        $totalExpense = $this->expenses()->sum('expense_amount');
+        $balanceAmount = $totalIncome - $totalExpense;
+
+        $this->update([
+            'total_income' => $totalIncome,
+            'total_expense' => $totalExpense,
+            'balance_amount' => $balanceAmount
+        ]);
+    }
 }
