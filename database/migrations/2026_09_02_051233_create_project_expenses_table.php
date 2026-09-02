@@ -1,5 +1,4 @@
 <?php
-// database/migrations/2026_08_31_000002_create_project_expenses_table.php
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -11,40 +10,42 @@ return new class extends Migration
     {
         Schema::create('project_expenses', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('project_id')
-                ->constrained('projects')
-                ->onDelete('cascade')
-                ->onUpdate('cascade');
+            $table->foreignId('project_id')->constrained('projects')->onDelete('cascade');
 
             // Expense Details
-            $table->string('expense_category');
-            $table->date('expense_date');
-            $table->decimal('expense_amount', 15, 2);
-            $table->string('expense_type')->nullable(); // direct, indirect, overhead
+            $table->string('expense_title')->nullable();
+            $table->text('description')->nullable();
+            $table->decimal('amount', 15, 2)->default(0);
+            $table->date('expense_date')->nullable();
 
-            // Vendor/Bill Details
+            // Category
+            $table->string('category')->nullable(); // material, labor, equipment, travel, other
+            $table->string('sub_category')->nullable();
+
+            // Vendor Details
             $table->string('vendor_name')->nullable();
+            $table->string('vendor_contact')->nullable();
+
+            // Invoice/Bill Details
             $table->string('bill_no')->nullable();
             $table->date('bill_date')->nullable();
             $table->string('bill_file')->nullable();
 
             // Payment Details
-            $table->enum('payment_status', ['paid', 'partial', 'unpaid'])->default('unpaid');
+            $table->enum('payment_status', ['pending', 'paid', 'partial'])->default('pending');
             $table->date('payment_date')->nullable();
-            $table->enum('payment_mode', ['cash', 'bank', 'cheque', 'online', 'other'])->nullable();
             $table->string('payment_reference')->nullable();
+            $table->string('payment_mode')->nullable(); // bank_transfer, cash, cheque, etc.
 
-            // Additional Details
-            $table->text('description')->nullable();
+            // Additional
             $table->text('remarks')->nullable();
-            $table->boolean('is_active')->default(true);
 
             $table->timestamps();
 
             // Indexes
             $table->index('project_id');
-            $table->index('expense_category');
             $table->index('expense_date');
+            $table->index('category');
             $table->index('payment_status');
         });
     }

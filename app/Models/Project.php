@@ -1,5 +1,4 @@
 <?php
-// app/Models/Project.php
 
 namespace App\Models;
 
@@ -11,53 +10,35 @@ class Project extends Model
     use HasFactory;
 
     protected $fillable = [
-        'project_code',
-        'project_name',
-        'project_profile',
-        'description',
-        'client_name',
-        'department',
-        'location',
-        'total_amount',
-        'total_income',
-        'total_expense',
-        'balance_amount',
-        'work_order_no',
-        'work_order_date',
-        'work_order_amount',
-        'work_order_file',
-        'pre_invoice_no',
-        'pre_invoice_date',
-        'pre_invoice_amount',
-        'pre_invoice_file',
-        'start_date',
-        'expected_end_date',
-        'actual_end_date',
-        'work_completed_percentage',
-        'work_completed_details',
-        'status',
-        'remarks'
+        'project_code', 'project_name', 'project_profile', 'description',
+        'client_name', 'department', 'location',
+        'total_amount', 'total_income', 'total_expense', 'balance_amount',
+        'work_order_no', 'work_order_date', 'work_order_amount', 'work_order_file',
+        'pre_invoice_no', 'pre_invoice_date', 'pre_invoice_amount', 'pre_invoice_file',
+        'start_date', 'expected_end_date', 'actual_end_date',
+        'work_completed_percentage', 'work_completed_details',
+        'status', 'remarks'
     ];
 
     protected $casts = [
-        'work_order_date' => 'date',
-        'pre_invoice_date' => 'date',
-        'start_date' => 'date',
-        'expected_end_date' => 'date',
-        'actual_end_date' => 'date',
         'total_amount' => 'decimal:2',
         'total_income' => 'decimal:2',
         'total_expense' => 'decimal:2',
         'balance_amount' => 'decimal:2',
         'work_order_amount' => 'decimal:2',
         'pre_invoice_amount' => 'decimal:2',
-        'work_completed_percentage' => 'decimal:2'
+        'work_completed_percentage' => 'decimal:2',
+        'work_order_date' => 'date',
+        'pre_invoice_date' => 'date',
+        'start_date' => 'date',
+        'expected_end_date' => 'date',
+        'actual_end_date' => 'date',
     ];
 
     // Relationships
-    public function invoices()
+    public function incomes()
     {
-        return $this->hasMany(ProjectInvoice::class);
+        return $this->hasMany(ProjectIncome::class);
     }
 
     public function expenses()
@@ -65,59 +46,30 @@ class Project extends Model
         return $this->hasMany(ProjectExpense::class);
     }
 
-    public function payments()
+    // Helper methods - FIX: This is the correct method name
+    public function calculateTotalIncome()
     {
-        return $this->hasMany(ProjectPayment::class);
+        return $this->incomes()->sum('amount');
     }
 
-    // Accessors for calculated fields
-    public function getTotalInvoiceAmountAttribute()
+    public function calculateTotalExpense()
     {
-        return $this->invoices()->sum('invoice_amount');
+        return $this->expenses()->sum('amount');
     }
 
-    public function getTotalReceivedAmountAttribute()
+    public function calculateBalance()
     {
-        return $this->invoices()->sum('received_amount');
+        return $this->total_amount - $this->calculateTotalExpense();
     }
 
-    public function getTotalExpenseAmountAttribute()
+    // Update project financials - FIX: This is the correct method name
+    public function updateFinancials()
     {
-        return $this->expenses()->sum('expense_amount');
-    }
+        $this->total_income = $this->calculateTotalIncome();
+        $this->total_expense = $this->calculateTotalExpense();
+        $this->balance_amount = $this->total_amount - $this->total_expense;
+        $this->save();
 
-    public function getNetProfitAttribute()
-    {
-        return $this->total_invoice_amount - $this->total_expense_amount;
-    }
-
-    public function getPendingInvoiceAmountAttribute()
-    {
-        return $this->invoices()->sum('pending_amount');
-    }
-
-    // Scopes
-    public function scopeActive($query)
-    {
-        return $query->where('status', 'active');
-    }
-
-    public function scopeCompleted($query)
-    {
-        return $query->where('status', 'completed');
-    }
-
-    // Helper method to update project totals
-    public function updateProjectTotals()
-    {
-        $totalIncome = $this->invoices()->sum('received_amount');
-        $totalExpense = $this->expenses()->sum('expense_amount');
-        $balanceAmount = $totalIncome - $totalExpense;
-
-        $this->update([
-            'total_income' => $totalIncome,
-            'total_expense' => $totalExpense,
-            'balance_amount' => $balanceAmount
-        ]);
+        return $this;
     }
 }
