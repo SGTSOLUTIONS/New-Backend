@@ -99,9 +99,12 @@ class EmployeeManagementController extends Controller
 
             'joining_date' => 'nullable|date',
 
+            // Emergency contact information
             'emergency_contact' => 'nullable|string|max:20',
 
             'emergency_contact_name' => 'nullable|string|max:255',
+
+            'emergency_contact_relationship' => 'nullable|string|max:100',
 
             'permanent_address' => 'nullable|string|max:1000',
 
@@ -151,9 +154,12 @@ class EmployeeManagementController extends Controller
 
                 'employment_status' => 'active',
 
+                // Emergency contact
                 'emergency_contact' => $validated['emergency_contact'] ?? null,
 
                 'emergency_contact_name' => $validated['emergency_contact_name'] ?? null,
+
+                'emergency_contact_relationship' => $validated['emergency_contact_relationship'] ?? null,
 
                 'permanent_address' => $validated['permanent_address'] ?? null,
 
@@ -234,9 +240,12 @@ class EmployeeManagementController extends Controller
 
             'employment_status' => 'sometimes|required|in:active,inactive,resigned',
 
+            // Emergency contact information
             'emergency_contact' => 'sometimes|nullable|string|max:20',
 
             'emergency_contact_name' => 'sometimes|nullable|string|max:255',
+
+            'emergency_contact_relationship' => 'sometimes|nullable|string|max:100',
 
             'permanent_address' => 'sometimes|nullable|string|max:1000',
 
@@ -276,6 +285,7 @@ class EmployeeManagementController extends Controller
                     'employment_status',
                     'emergency_contact',
                     'emergency_contact_name',
+                    'emergency_contact_relationship',
                     'permanent_address',
                 ])
 

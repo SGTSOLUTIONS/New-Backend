@@ -12,10 +12,8 @@ class EmployeeProfileController extends Controller
      */
     public function index(Request $request)
     {
-        // Get authenticated user
         $user = $request->user();
 
-        // Retrieve linked employee profile
         $employee = $user->employee()->with('user')->first();
 
         if (!$employee) {
@@ -33,14 +31,14 @@ class EmployeeProfileController extends Controller
                 'id' => $employee->id,
                 'user_id' => $employee->user_id,
 
-                // Employee account details
+                // Account information
                 'name' => $user->name,
                 'email' => $user->email,
                 'phone' => $user->phone,
                 'profile' => $user->profile,
                 'address' => $user->address,
 
-                // Employee details
+                // Employee information
                 'employee_code' => $employee->employee_code,
                 'date_of_birth' => $employee->date_of_birth?->format('Y-m-d'),
                 'gender' => $employee->gender,
@@ -49,9 +47,10 @@ class EmployeeProfileController extends Controller
                 'joining_date' => $employee->joining_date?->format('Y-m-d'),
                 'employment_status' => $employee->employment_status,
 
-                // Emergency contact
+                // Emergency contact information
                 'emergency_contact' => $employee->emergency_contact,
                 'emergency_contact_name' => $employee->emergency_contact_name,
+                'emergency_contact_relationship' => $employee->emergency_contact_relationship,
 
                 // Address
                 'permanent_address' => $employee->permanent_address,
