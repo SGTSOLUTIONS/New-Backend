@@ -124,6 +124,9 @@ class EmployeeManagementController extends Controller
 
                 'address' => $validated['address'] ?? null,
 
+                // Default empty profile
+                'profile' => '',
+
                 // Only Admin-created employee accounts
                 'role' => 'employee',
 

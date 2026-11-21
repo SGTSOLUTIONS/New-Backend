@@ -7,24 +7,32 @@ use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectIncomeController;
 use App\Http\Controllers\ProjectExpenseController;
 
+// Admin Controllers
 use App\Http\Controllers\Admin\EmployeeManagementController;
-use App\Http\Controllers\Admin\EmployeeAttendanceController;
-use App\Http\Controllers\Admin\EmployeeLeaveController;
-use App\Http\Controllers\Admin\EmployeePayslipController;
+use App\Http\Controllers\Admin\EmployeeAttendanceController as AdminEmployeeAttendanceController;
+use App\Http\Controllers\Admin\EmployeeLeaveController as AdminEmployeeLeaveController;
+use App\Http\Controllers\Admin\EmployeePayslipController as AdminEmployeePayslipController;
+use App\Http\Controllers\Admin\AdminHolidayController;
 
+// Employee Controllers
 use App\Http\Controllers\Employee\EmployeeDashboardController;
+use App\Http\Controllers\Employee\EmployeeProfileController;
+use App\Http\Controllers\Employee\EmployeeAttendanceController;
+use App\Http\Controllers\Employee\EmployeeLeaveController;
+use App\Http\Controllers\Employee\EmployeeHolidayController;
+use App\Http\Controllers\Employee\EmployeeSalaryController;
+use App\Http\Controllers\Employee\EmployeePayslipController;
 use App\Http\Controllers\Employee\EmployeePayslipDownloadController;
+use App\Http\Controllers\Employee\EmployeeDocumentController;
 
 
 // ======================================================
 // AUTHENTICATION ROUTES
 // ======================================================
 
-// Login
 Route::post('/login', [AuthController::class, 'login'])
     ->name('login');
 
-// Logout - Sanctum Authentication Required
 Route::middleware('auth:sanctum')->post(
     '/logout',
     [AuthController::class, 'logout']
@@ -78,13 +86,16 @@ Route::prefix('projects/{projectId}/expenses')->group(function () {
 
 // ======================================================
 // ADMIN ROUTES
+// Roles: leader, admin
 // ======================================================
 
 Route::middleware(['auth:sanctum', 'role:leader,admin'])
     ->prefix('admin')
     ->group(function () {
 
+        // ----------------------------------------------
         // EMPLOYEE MANAGEMENT
+        // ----------------------------------------------
 
         Route::get(
             '/employees/statistics',
@@ -112,65 +123,184 @@ Route::middleware(['auth:sanctum', 'role:leader,admin'])
         );
 
 
-        // EMPLOYEE ATTENDANCE MANAGEMENT
+        // ----------------------------------------------
+        // ADMIN ATTENDANCE
+        // ----------------------------------------------
 
         Route::get(
             '/attendance/statistics',
-            [EmployeeAttendanceController::class, 'statistics']
+            [AdminEmployeeAttendanceController::class, 'statistics']
         );
 
         Route::apiResource(
             'attendance',
-            EmployeeAttendanceController::class
+            AdminEmployeeAttendanceController::class
         );
 
 
-        // EMPLOYEE LEAVE MANAGEMENT
+        // ----------------------------------------------
+        // ADMIN LEAVE MANAGEMENT
+        // ----------------------------------------------
 
         Route::get(
             '/leaves/statistics',
-            [EmployeeLeaveController::class, 'statistics']
+            [AdminEmployeeLeaveController::class, 'statistics']
         );
 
         Route::apiResource(
             'leaves',
-            EmployeeLeaveController::class
+            AdminEmployeeLeaveController::class
         );
 
 
-        // EMPLOYEE PAYSLIP MANAGEMENT
+        // ----------------------------------------------
+        // ADMIN PAYSLIP MANAGEMENT
+        // ----------------------------------------------
 
         Route::get(
             '/payslips/statistics',
-            [EmployeePayslipController::class, 'statistics']
+            [AdminEmployeePayslipController::class, 'statistics']
         );
 
         Route::apiResource(
             'payslips',
-            EmployeePayslipController::class
+            AdminEmployeePayslipController::class
+        );
+
+
+        // ----------------------------------------------
+        // ADMIN HOLIDAY MANAGEMENT
+        // ----------------------------------------------
+
+        Route::get(
+            '/holidays',
+            [AdminHolidayController::class, 'index']
+        );
+
+        Route::post(
+            '/holidays',
+            [AdminHolidayController::class, 'store']
+        );
+
+        Route::get(
+            '/holidays/{id}',
+            [AdminHolidayController::class, 'show']
+        );
+
+        Route::put(
+            '/holidays/{id}',
+            [AdminHolidayController::class, 'update']
+        );
+
+        Route::delete(
+            '/holidays/{id}',
+            [AdminHolidayController::class, 'destroy']
         );
 
     });
 
 
 // ======================================================
-// EMPLOYEE DASHBOARD ROUTES
+// EMPLOYEE ROUTES
+// Role: employee
 // ======================================================
 
 Route::middleware(['auth:sanctum', 'role:employee'])
     ->prefix('employee')
     ->group(function () {
 
-        // Employee Dashboard
+        // ----------------------------------------------
+        // EMPLOYEE DASHBOARD
+        // ----------------------------------------------
+
         Route::get(
             '/dashboard',
             [EmployeeDashboardController::class, 'index']
         );
 
-        // Secure Payslip Download
+
+        // ----------------------------------------------
+        // EMPLOYEE PROFILE
+        // ----------------------------------------------
+
+        Route::get(
+            '/profile',
+            [EmployeeProfileController::class, 'index']
+        );
+
+
+        // ----------------------------------------------
+        // EMPLOYEE ATTENDANCE
+        // ----------------------------------------------
+
+        Route::get(
+            '/attendance',
+            [EmployeeAttendanceController::class, 'index']
+        );
+
+
+        // ----------------------------------------------
+        // EMPLOYEE LEAVE
+        // ----------------------------------------------
+
+        Route::get(
+            '/leaves',
+            [EmployeeLeaveController::class, 'index']
+        );
+
+        Route::post(
+            '/leaves',
+            [EmployeeLeaveController::class, 'store']
+        );
+
+
+        // ----------------------------------------------
+        // EMPLOYEE HOLIDAYS
+        // ----------------------------------------------
+
+        Route::get(
+            '/holidays',
+            [EmployeeHolidayController::class, 'index']
+        );
+
+
+        // ----------------------------------------------
+        // EMPLOYEE SALARY
+        // ----------------------------------------------
+
+        Route::get(
+            '/salary',
+            [EmployeeSalaryController::class, 'index']
+        );
+
+
+        // ----------------------------------------------
+        // EMPLOYEE PAYSLIPS
+        // ----------------------------------------------
+
+        Route::get(
+            '/payslips',
+            [EmployeePayslipController::class, 'index']
+        );
+
         Route::get(
             '/payslips/{payslip}/download',
             [EmployeePayslipDownloadController::class, 'download']
+        );
+
+
+        // ----------------------------------------------
+        // EMPLOYEE DOCUMENTS
+        // ----------------------------------------------
+
+        Route::get(
+            '/documents',
+            [EmployeeDocumentController::class, 'index']
+        );
+
+        Route::get(
+            '/documents/{document}/download',
+            [EmployeeDocumentController::class, 'download']
         );
 
     });

@@ -16,7 +16,8 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'email' => 'required|email',
+            // Accept either email or employee code
+            'email' => 'required|string|max:255',
             'password' => 'required|string|min:6',
         ]);
 
@@ -28,14 +29,23 @@ class AuthController extends Controller
             ], 422);
         }
 
-        // Find user
-        $user = User::where('email', $request->email)->first();
+        $loginId = trim($request->email);
+
+        // First check email (Leader/Admin)
+        $user = User::where('email', $loginId)->first();
+
+        // If no email match, check employee code
+        if (!$user) {
+            $user = User::whereHas('employee', function ($query) use ($loginId) {
+                $query->where('employee_code', $loginId);
+            })->first();
+        }
 
         // Verify credentials
         if (!$user || !Hash::check($request->password, $user->password)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Invalid email or password',
+                'message' => 'Invalid email / employee code or password',
             ], 401);
         }
 
@@ -52,6 +62,13 @@ class AuthController extends Controller
         // Generate Sanctum token
         $token = $user->createToken('auth-token')->plainTextToken;
 
+        // Get employee code when applicable
+        $employeeCode = null;
+
+        if ($user->role === 'employee') {
+            $employeeCode = $user->employee?->employee_code;
+        }
+
         // Login successful
         return response()->json([
             'success' => true,
@@ -63,6 +80,7 @@ class AuthController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'employee_code' => $employeeCode,
                 'phone' => $user->phone,
                 'address' => $user->address,
                 'profile' => $user->profile
@@ -80,7 +98,7 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
-        // Revoke the current Sanctum token
+        // Revoke current Sanctum token
         $request->user()->currentAccessToken()?->delete();
 
         return response()->json([
