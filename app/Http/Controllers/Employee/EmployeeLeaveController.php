@@ -27,27 +27,51 @@ class EmployeeLeaveController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
+        $approvedLeaves = $leaves->where('status', 'approved');
+
         $summary = [
             'total' => $leaves->count(),
+
             'pending' => $leaves->where('status', 'pending')->count(),
-            'approved' => $leaves->where('status', 'approved')->count(),
+
+            'approved' => $approvedLeaves->count(),
+
             'rejected' => $leaves->where('status', 'rejected')->count(),
-            'approved_days' => $leaves
-                ->where('status', 'approved')
+
+            'approved_days' => $approvedLeaves->sum('total_days'),
+
+            // Only approved leave days are counted here.
+            'paid_leave_days' => $approvedLeaves
+                ->where('leave_category', 'paid')
+                ->sum('total_days'),
+
+            'unpaid_leave_days' => $approvedLeaves
+                ->where('leave_category', 'unpaid')
                 ->sum('total_days'),
         ];
 
         $leaveRecords = $leaves->map(function ($leave) {
             return [
                 'id' => $leave->id,
+
                 'leave_type' => $leave->leave_type,
+
+                'leave_category' => $leave->leave_category,
+
                 'start_date' => $leave->from_date?->format('Y-m-d'),
+
                 'end_date' => $leave->to_date?->format('Y-m-d'),
+
                 'from_date' => $leave->from_date?->format('Y-m-d'),
+
                 'to_date' => $leave->to_date?->format('Y-m-d'),
+
                 'total_days' => $leave->total_days,
+
                 'status' => $leave->status,
+
                 'remarks' => $leave->remarks,
+
                 'applied_on' => $leave->created_at?->format('Y-m-d'),
             ];
         });
@@ -55,13 +79,13 @@ class EmployeeLeaveController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Leave records retrieved successfully.',
+
             'data' => [
                 'summary' => $summary,
                 'leaves' => $leaveRecords,
             ],
         ]);
     }
-
 
     /**
      * Submit a new leave application.
@@ -70,8 +94,15 @@ class EmployeeLeaveController extends Controller
     {
         $validated = $request->validate([
             'leave_type' => ['required', 'string', 'max:100'],
+
             'start_date' => ['required', 'date'],
-            'end_date' => ['required', 'date', 'after_or_equal:start_date'],
+
+            'end_date' => [
+                'required',
+                'date',
+                'after_or_equal:start_date',
+            ],
+
             'remarks' => ['nullable', 'string', 'max:1000'],
         ]);
 
@@ -85,6 +116,7 @@ class EmployeeLeaveController extends Controller
         }
 
         $fromDate = Carbon::parse($validated['start_date'])->startOfDay();
+
         $toDate = Carbon::parse($validated['end_date'])->startOfDay();
 
         // Prevent overlapping pending or approved leave applications.
@@ -114,11 +146,20 @@ class EmployeeLeaveController extends Controller
         ) {
             return $employee->leaves()->create([
                 'leave_type' => $validated['leave_type'],
+
+                // Admin will assign paid/unpaid classification.
+                'leave_category' => null,
+
                 'from_date' => $fromDate->toDateString(),
+
                 'to_date' => $toDate->toDateString(),
+
                 'total_days' => $totalDays,
+
                 'status' => 'pending',
+
                 'remarks' => $validated['remarks'] ?? null,
+
                 'entered_by' => $request->user()->id,
             ]);
         });
@@ -126,13 +167,22 @@ class EmployeeLeaveController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Leave application submitted successfully.',
+
             'data' => [
                 'id' => $leave->id,
+
                 'leave_type' => $leave->leave_type,
+
+                'leave_category' => $leave->leave_category,
+
                 'start_date' => $fromDate->toDateString(),
+
                 'end_date' => $toDate->toDateString(),
+
                 'total_days' => $leave->total_days,
+
                 'status' => $leave->status,
+
                 'remarks' => $leave->remarks,
             ],
         ], 201);

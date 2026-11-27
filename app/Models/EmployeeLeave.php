@@ -10,6 +10,7 @@ class EmployeeLeave extends Model
     protected $fillable = [
         'employee_id',
         'leave_type',
+        'leave_category',
         'from_date',
         'to_date',
         'total_days',
