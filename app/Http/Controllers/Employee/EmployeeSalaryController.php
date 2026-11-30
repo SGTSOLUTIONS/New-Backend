@@ -8,11 +8,12 @@ use Illuminate\Http\Request;
 class EmployeeSalaryController extends Controller
 {
     /**
-     * Get salary details for the logged-in employee.
+     * Get salary details and employee information for the logged-in employee.
      */
     public function index(Request $request)
     {
-        $employee = $request->user()->employee;
+        $user = $request->user();
+        $employee = $user->employee;
 
         if (!$employee) {
             return response()->json([
@@ -23,7 +24,6 @@ class EmployeeSalaryController extends Controller
 
         $today = now()->toDateString();
 
-        // Get the currently effective salary record.
         $currentSalary = $employee->salaries()
             ->whereDate('effective_from', '<=', $today)
             ->where(function ($query) use ($today) {
@@ -33,7 +33,6 @@ class EmployeeSalaryController extends Controller
             ->orderByDesc('effective_from')
             ->first();
 
-        // Get salary revision history.
         $salaryHistory = $employee->salaries()
             ->orderByDesc('effective_from')
             ->get()
@@ -60,11 +59,21 @@ class EmployeeSalaryController extends Controller
                 ];
             });
 
+        $employeeDetails = [
+            'name' => $user->name,
+            'email' => $user->email,
+            'employee_code' => $employee->employee_code,
+            'department' => $employee->department,
+            'designation' => $employee->designation,
+            'employment_status' => $employee->employment_status,
+        ];
+
         if (!$currentSalary) {
             return response()->json([
                 'success' => true,
                 'message' => 'No active salary record found.',
                 'data' => [
+                    'employee' => $employeeDetails,
                     'has_salary' => false,
                     'salary' => null,
                     'history' => $salaryHistory,
@@ -75,32 +84,23 @@ class EmployeeSalaryController extends Controller
         $basic = (float) $currentSalary->basic_salary;
         $hra = (float) $currentSalary->hra;
         $allowances = (float) $currentSalary->allowances;
-
         $pf = (float) $currentSalary->pf;
         $esi = (float) $currentSalary->esi;
         $professionalTax = (float) $currentSalary->professional_tax;
         $otherDeductions = (float) $currentSalary->other_deductions;
-
         $grossSalary = (float) $currentSalary->gross_salary;
-
-        $totalDeductions = $pf
-            + $esi
-            + $professionalTax
-            + $otherDeductions;
-
+        $totalDeductions = $pf + $esi + $professionalTax + $otherDeductions;
         $netSalary = (float) $currentSalary->net_salary;
 
         return response()->json([
             'success' => true,
             'message' => 'Salary details retrieved successfully.',
             'data' => [
+                'employee' => $employeeDetails,
                 'has_salary' => true,
-
                 'salary' => [
                     'effective_from' => $currentSalary->effective_from,
                     'effective_to' => $currentSalary->effective_to,
-
-                    // Earnings
                     'basic_salary' => $basic,
                     'hra' => $hra,
                     'conveyance_allowance' => 0,
@@ -108,18 +108,13 @@ class EmployeeSalaryController extends Controller
                     'other_allowances' => $allowances,
                     'allowances' => $allowances,
                     'gross_salary' => $grossSalary,
-
-                    // Deductions
                     'pf_deduction' => $pf,
                     'esi_deduction' => $esi,
                     'professional_tax' => $professionalTax,
                     'other_deductions' => $otherDeductions,
                     'total_deductions' => $totalDeductions,
-
-                    // Net salary
                     'net_salary' => $netSalary,
                 ],
-
                 'history' => $salaryHistory,
             ],
         ]);

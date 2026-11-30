@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\EmployeeLeaveController as AdminEmployeeLeaveCont
 use App\Http\Controllers\Admin\EmployeePayslipController as AdminEmployeePayslipController;
 use App\Http\Controllers\Admin\AdminHolidayController;
 use App\Http\Controllers\Admin\EmployeeDocumentController as AdminEmployeeDocumentController;
+use App\Http\Controllers\Admin\EmployeeSalaryController as AdminEmployeeSalaryController;
 
 // Employee Controllers
 use App\Http\Controllers\Employee\EmployeeDashboardController;
@@ -91,7 +92,9 @@ Route::middleware(['auth:sanctum', 'role:leader,admin'])
     ->prefix('admin')
     ->group(function () {
 
+        // ==========================================
         // EMPLOYEE MANAGEMENT
+        // ==========================================
 
         Route::get(
             '/employees/statistics',
@@ -108,6 +111,28 @@ Route::middleware(['auth:sanctum', 'role:leader,admin'])
             [EmployeeManagementController::class, 'store']
         );
 
+        // ADMIN EMPLOYEE SALARY ROUTES
+
+        Route::get(
+            '/employees/{employee}/salary',
+            [AdminEmployeeSalaryController::class, 'show']
+        );
+
+        Route::post(
+            '/employees/{employee}/salary',
+            [AdminEmployeeSalaryController::class, 'store']
+        );
+
+        Route::put(
+            '/employees/{employee}/salary/{salary}',
+            [AdminEmployeeSalaryController::class, 'update']
+        );
+
+        Route::patch(
+            '/employees/{employee}/salary/{salary}/end',
+            [AdminEmployeeSalaryController::class, 'end']
+        );
+
         Route::get(
             '/employees/{employee}',
             [EmployeeManagementController::class, 'show']
@@ -119,7 +144,9 @@ Route::middleware(['auth:sanctum', 'role:leader,admin'])
         );
 
 
+        // ==========================================
         // ADMIN ATTENDANCE
+        // ==========================================
 
         Route::get(
             '/attendance/statistics',
@@ -132,7 +159,9 @@ Route::middleware(['auth:sanctum', 'role:leader,admin'])
         );
 
 
+        // ==========================================
         // ADMIN LEAVE MANAGEMENT
+        // ==========================================
 
         Route::get(
             '/leaves/statistics',
@@ -145,7 +174,9 @@ Route::middleware(['auth:sanctum', 'role:leader,admin'])
         );
 
 
+        // ==========================================
         // ADMIN PAYSLIP MANAGEMENT
+        // ==========================================
 
         Route::get(
             '/payslips/statistics',
@@ -158,7 +189,9 @@ Route::middleware(['auth:sanctum', 'role:leader,admin'])
         );
 
 
+        // ==========================================
         // ADMIN HOLIDAY MANAGEMENT
+        // ==========================================
 
         Route::get(
             '/holidays',
@@ -186,7 +219,9 @@ Route::middleware(['auth:sanctum', 'role:leader,admin'])
         );
 
 
+        // ==========================================
         // ADMIN EMPLOYEE DOCUMENTS
+        // ==========================================
 
         Route::get(
             '/documents',
@@ -220,7 +255,9 @@ Route::middleware(['auth:sanctum', 'role:employee'])
     ->prefix('employee')
     ->group(function () {
 
+        // ==========================================
         // EMPLOYEE DASHBOARD
+        // ==========================================
 
         Route::get(
             '/dashboard',
@@ -228,7 +265,9 @@ Route::middleware(['auth:sanctum', 'role:employee'])
         );
 
 
+        // ==========================================
         // EMPLOYEE PROFILE
+        // ==========================================
 
         Route::get(
             '/profile',
@@ -236,7 +275,9 @@ Route::middleware(['auth:sanctum', 'role:employee'])
         );
 
 
+        // ==========================================
         // EMPLOYEE ATTENDANCE
+        // ==========================================
 
         Route::get(
             '/attendance',
@@ -244,7 +285,9 @@ Route::middleware(['auth:sanctum', 'role:employee'])
         );
 
 
+        // ==========================================
         // EMPLOYEE LEAVE
+        // ==========================================
 
         Route::get(
             '/leaves',
@@ -257,7 +300,9 @@ Route::middleware(['auth:sanctum', 'role:employee'])
         );
 
 
+        // ==========================================
         // EMPLOYEE HOLIDAYS
+        // ==========================================
 
         Route::get(
             '/holidays',
@@ -265,7 +310,9 @@ Route::middleware(['auth:sanctum', 'role:employee'])
         );
 
 
+        // ==========================================
         // EMPLOYEE SALARY
+        // ==========================================
 
         Route::get(
             '/salary',
@@ -273,7 +320,9 @@ Route::middleware(['auth:sanctum', 'role:employee'])
         );
 
 
+        // ==========================================
         // EMPLOYEE PAYSLIPS
+        // ==========================================
 
         Route::get(
             '/payslips',
@@ -286,7 +335,9 @@ Route::middleware(['auth:sanctum', 'role:employee'])
         );
 
 
+        // ==========================================
         // EMPLOYEE DOCUMENTS
+        // ==========================================
 
         Route::get(
             '/documents',
