@@ -26,7 +26,6 @@ class EmployeeProfileController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Employee profile retrieved successfully.',
-
             'data' => [
                 'id' => $employee->id,
                 'user_id' => $employee->user_id,
@@ -35,7 +34,6 @@ class EmployeeProfileController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'phone' => $user->phone,
-                'profile' => $user->profile,
                 'address' => $user->address,
 
                 // Employee information

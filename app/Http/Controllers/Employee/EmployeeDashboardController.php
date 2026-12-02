@@ -97,7 +97,6 @@ class EmployeeDashboardController extends Controller
             'name' => $employee->user?->name ?? $user->name,
             'email' => $employee->user?->email ?? $user->email,
             'phone' => $employee->user?->phone,
-            'profile' => $employee->user?->profile,
             'date_of_birth' => $employee->date_of_birth,
             'gender' => $employee->gender,
             'department' => $employee->department,

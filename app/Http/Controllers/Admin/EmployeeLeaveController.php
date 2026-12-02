@@ -9,9 +9,53 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
+use InvalidArgumentException;
 
 class EmployeeLeaveController extends Controller
 {
+    /**
+     * Calculate leave days using the duration selected for the first
+     * and last dates. All dates between them count as full days.
+     */
+    private function calculateLeaveDays(
+        string $fromDate,
+        string $toDate,
+        string $fromDuration,
+        string $toDuration
+    ): float {
+        $from = Carbon::parse($fromDate)->startOfDay();
+        $to = Carbon::parse($toDate)->startOfDay();
+
+        if ($to->lt($from)) {
+            throw new InvalidArgumentException(
+                'To date must be on or after From date.'
+            );
+        }
+
+        // A single calendar date has only one duration selection.
+        if ($from->isSameDay($to)) {
+            if ($fromDuration !== $toDuration) {
+                throw new InvalidArgumentException(
+                    'For a single-day leave, select the same duration for both dates.'
+                );
+            }
+
+            return $fromDuration === 'full_day' ? 1.0 : 0.5;
+        }
+
+        $totalDays = (int) $from->diffInDays($to) + 1;
+
+        if ($fromDuration !== 'full_day') {
+            $totalDays -= 0.5;
+        }
+
+        if ($toDuration !== 'full_day') {
+            $totalDays -= 0.5;
+        }
+
+        return (float) $totalDays;
+    }
+
     /**
      * 1. DISPLAY ALL LEAVE RECORDS
      */
@@ -86,34 +130,38 @@ class EmployeeLeaveController extends Controller
                 'integer',
                 'exists:employees,id',
             ],
-
             'leave_type' => [
                 'required',
                 'string',
                 'max:100',
             ],
-
             'leave_category' => [
                 'required',
                 Rule::in(['paid', 'unpaid']),
             ],
-
             'from_date' => [
                 'required',
                 'date',
             ],
-
             'to_date' => [
                 'required',
                 'date',
                 'after_or_equal:from_date',
             ],
-
+            'from_day_duration' => [
+                'sometimes',
+                'required',
+                Rule::in(['full_day', 'first_half', 'second_half']),
+            ],
+            'to_day_duration' => [
+                'sometimes',
+                'required',
+                Rule::in(['full_day', 'first_half', 'second_half']),
+            ],
             'status' => [
                 'required',
                 Rule::in(['pending', 'approved', 'rejected']),
             ],
-
             'remarks' => [
                 'nullable',
                 'string',
@@ -132,17 +180,31 @@ class EmployeeLeaveController extends Controller
             ], 422);
         }
 
-        $fromDate = Carbon::parse($validated['from_date']);
-        $toDate = Carbon::parse($validated['to_date']);
+        $fromDuration = $validated['from_day_duration'] ?? 'full_day';
+        $toDuration = $validated['to_day_duration'] ?? 'full_day';
 
-        $totalDays = $fromDate->diffInDays($toDate) + 1;
+        try {
+            $totalDays = $this->calculateLeaveDays(
+                $validated['from_date'],
+                $validated['to_date'],
+                $fromDuration,
+                $toDuration
+            );
+        } catch (InvalidArgumentException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
 
         $leave = EmployeeLeave::create([
             'employee_id' => $employee->id,
             'leave_type' => $validated['leave_type'],
             'leave_category' => $validated['leave_category'],
-            'from_date' => $fromDate->toDateString(),
-            'to_date' => $toDate->toDateString(),
+            'from_date' => Carbon::parse($validated['from_date'])->toDateString(),
+            'to_date' => Carbon::parse($validated['to_date'])->toDateString(),
+            'from_day_duration' => $fromDuration,
+            'to_day_duration' => $toDuration,
             'total_days' => $totalDays,
             'status' => $validated['status'],
             'remarks' => $validated['remarks'] ?? null,
@@ -194,31 +256,36 @@ class EmployeeLeaveController extends Controller
                 'string',
                 'max:100',
             ],
-
             'leave_category' => [
                 'sometimes',
                 'required',
                 Rule::in(['paid', 'unpaid']),
             ],
-
             'from_date' => [
                 'sometimes',
                 'required',
                 'date',
             ],
-
             'to_date' => [
                 'sometimes',
                 'required',
                 'date',
             ],
-
+            'from_day_duration' => [
+                'sometimes',
+                'required',
+                Rule::in(['full_day', 'first_half', 'second_half']),
+            ],
+            'to_day_duration' => [
+                'sometimes',
+                'required',
+                Rule::in(['full_day', 'first_half', 'second_half']),
+            ],
             'status' => [
                 'sometimes',
                 'required',
                 Rule::in(['pending', 'approved', 'rejected']),
             ],
-
             'remarks' => [
                 'sometimes',
                 'nullable',
@@ -227,7 +294,6 @@ class EmployeeLeaveController extends Controller
             ],
         ]);
 
-        // Find the existing database record.
         $leaveRecord = EmployeeLeave::findOrFail($leave);
 
         $fromDate = Carbon::parse(
@@ -245,10 +311,34 @@ class EmployeeLeaveController extends Controller
             ], 422);
         }
 
+        $fromDuration = $validated['from_day_duration']
+            ?? $leaveRecord->from_day_duration
+            ?? 'full_day';
+
+        $toDuration = $validated['to_day_duration']
+            ?? $leaveRecord->to_day_duration
+            ?? 'full_day';
+
+        try {
+            $totalDays = $this->calculateLeaveDays(
+                $fromDate->toDateString(),
+                $toDate->toDateString(),
+                $fromDuration,
+                $toDuration
+            );
+        } catch (InvalidArgumentException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+
         $updateData = [
             'from_date' => $fromDate->toDateString(),
             'to_date' => $toDate->toDateString(),
-            'total_days' => $fromDate->diffInDays($toDate) + 1,
+            'from_day_duration' => $fromDuration,
+            'to_day_duration' => $toDuration,
+            'total_days' => $totalDays,
             'entered_by' => $request->user()->id,
         ];
 
@@ -263,7 +353,6 @@ class EmployeeLeaveController extends Controller
             }
         }
 
-        // Update the existing row inside a transaction.
         $updatedLeave = DB::transaction(function () use (
             $leaveRecord,
             $updateData
@@ -271,7 +360,6 @@ class EmployeeLeaveController extends Controller
             $leaveRecord->forceFill($updateData);
             $leaveRecord->saveOrFail();
 
-            // Read the actual saved record from the database.
             return EmployeeLeave::with([
                 'employee.user',
                 'enteredBy',

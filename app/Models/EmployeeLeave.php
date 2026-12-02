@@ -11,8 +11,13 @@ class EmployeeLeave extends Model
         'employee_id',
         'leave_type',
         'leave_category',
+
         'from_date',
         'to_date',
+
+        'from_day_duration',
+        'to_day_duration',
+
         'total_days',
         'status',
         'remarks',
