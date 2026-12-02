@@ -11,13 +11,10 @@ class EmployeeLeave extends Model
         'employee_id',
         'leave_type',
         'leave_category',
-
         'from_date',
         'to_date',
-
         'from_day_duration',
         'to_day_duration',
-
         'total_days',
         'status',
         'remarks',
@@ -31,6 +28,17 @@ class EmployeeLeave extends Model
             'to_date' => 'date',
             'total_days' => 'decimal:1',
         ];
+    }
+
+    // FORCE the duration fields into the JSON response
+    public function toArray()
+    {
+        $array = parent::toArray();
+
+        $array['from_day_duration'] = $this->from_day_duration;
+        $array['to_day_duration'] = $this->to_day_duration;
+
+        return $array;
     }
 
     public function employee(): BelongsTo
