@@ -48,11 +48,13 @@ class EmployeeSalaryController extends Controller
                     'pf' => (float) $salary->pf,
                     'esi' => (float) $salary->esi,
                     'professional_tax' => (float) $salary->professional_tax,
+                    'lop' => (float) ($salary->lop ?? 0), // <-- ADDED LOP
                     'other_deductions' => (float) $salary->other_deductions,
                     'total_deductions' => (
                         (float) $salary->pf +
                         (float) $salary->esi +
                         (float) $salary->professional_tax +
+                        (float) ($salary->lop ?? 0) + // <-- ADDED LOP TO TOTAL
                         (float) $salary->other_deductions
                     ),
                     'net_salary' => (float) $salary->net_salary,
@@ -87,9 +89,13 @@ class EmployeeSalaryController extends Controller
         $pf = (float) $currentSalary->pf;
         $esi = (float) $currentSalary->esi;
         $professionalTax = (float) $currentSalary->professional_tax;
+        $lop = (float) ($currentSalary->lop ?? 0); // <-- ADDED LOP
         $otherDeductions = (float) $currentSalary->other_deductions;
         $grossSalary = (float) $currentSalary->gross_salary;
-        $totalDeductions = $pf + $esi + $professionalTax + $otherDeductions;
+
+        // ADDED LOP TO TOTAL DEDUCTIONS
+        $totalDeductions = $pf + $esi + $professionalTax + $lop + $otherDeductions;
+
         $netSalary = (float) $currentSalary->net_salary;
 
         return response()->json([
@@ -111,6 +117,7 @@ class EmployeeSalaryController extends Controller
                     'pf_deduction' => $pf,
                     'esi_deduction' => $esi,
                     'professional_tax' => $professionalTax,
+                    'lop' => $lop, // <-- ADDED LOP TO RESPONSE
                     'other_deductions' => $otherDeductions,
                     'total_deductions' => $totalDeductions,
                     'net_salary' => $netSalary,

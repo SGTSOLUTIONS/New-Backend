@@ -42,10 +42,12 @@ class EmployeeSalaryController extends Controller
             2
         );
 
+        // ADDED LOP TO DEDUCTIONS MATH
         $deductions = round(
             (float) $data['pf'] +
             (float) $data['esi'] +
             (float) $data['professional_tax'] +
+            (float) ($data['lop'] ?? 0) +
             (float) $data['other_deductions'],
             2
         );
@@ -78,6 +80,7 @@ class EmployeeSalaryController extends Controller
             'pf' => 'required|numeric|min:0',
             'esi' => 'required|numeric|min:0',
             'professional_tax' => 'required|numeric|min:0',
+            'lop' => 'nullable|numeric|min:0', // <-- ADDED LOP VALIDATION
             'other_deductions' => 'required|numeric|min:0',
             'effective_from' => 'required|date',
         ]);
@@ -155,6 +158,7 @@ class EmployeeSalaryController extends Controller
                 'pf' => $validated['pf'],
                 'esi' => $validated['esi'],
                 'professional_tax' => $validated['professional_tax'],
+                'lop' => $validated['lop'] ?? 0, // <-- ADDED LOP SAVE
                 'other_deductions' => $validated['other_deductions'],
 
                 'net_salary' => $calculated['net_salary'],
@@ -193,6 +197,7 @@ class EmployeeSalaryController extends Controller
             'pf' => 'required|numeric|min:0',
             'esi' => 'required|numeric|min:0',
             'professional_tax' => 'required|numeric|min:0',
+            'lop' => 'nullable|numeric|min:0', // <-- ADDED LOP VALIDATION
             'other_deductions' => 'required|numeric|min:0',
 
             'effective_from' => 'sometimes|required|date',
@@ -318,6 +323,7 @@ class EmployeeSalaryController extends Controller
                 'pf' => $validated['pf'],
                 'esi' => $validated['esi'],
                 'professional_tax' => $validated['professional_tax'],
+                'lop' => $validated['lop'] ?? 0, // <-- ADDED LOP UPDATE
                 'other_deductions' => $validated['other_deductions'],
 
                 'net_salary' => $calculated['net_salary'],

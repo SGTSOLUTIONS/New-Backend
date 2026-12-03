@@ -16,6 +16,7 @@ class EmployeeSalary extends Model
         'pf',
         'esi',
         'professional_tax',
+        'lop', // <-- ADDED LOP
         'other_deductions',
         'net_salary',
         'effective_from',
@@ -32,6 +33,7 @@ class EmployeeSalary extends Model
             'pf' => 'decimal:2',
             'esi' => 'decimal:2',
             'professional_tax' => 'decimal:2',
+            'lop' => 'decimal:2', // <-- ADDED LOP CAST
             'other_deductions' => 'decimal:2',
             'net_salary' => 'decimal:2',
             'effective_from' => 'date',
