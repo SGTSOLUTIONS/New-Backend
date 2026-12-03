@@ -51,19 +51,21 @@ class EmployeePayslipController extends Controller
                 'month_name' => $monthName,
                 'year' => (int) $payslip->year,
 
-                'period_start' => null,
-                'period_end' => null,
+                // NEW FIELDS ADDED HERE
+                'working_days' => (float) ($payslip->working_days ?? 0),
+                'lop_days' => (float) ($payslip->lop_days ?? 0),
+                'paid_date' => $payslip->paid_date ? $payslip->paid_date->format('Y-m-d') : null,
 
                 'gross_salary' => (float) ($payslip->gross_salary ?? 0),
                 'total_deductions' => (float) ($payslip->deductions ?? 0),
                 'deductions' => (float) ($payslip->deductions ?? 0),
                 'net_salary' => (float) ($payslip->net_salary ?? 0),
 
-                'payment_date' => null,
-                'status' => $fileAvailable ? 'available' : 'not_available',
+                // Use the DB status if it exists, otherwise fallback to file check
+                'status' => $payslip->status ?? ($fileAvailable ? 'available' : 'not_available'),
 
                 'file_name' => $fileAvailable
-                    ? basename($payslip->file_path)
+                    ? ($payslip->file_name ?? basename($payslip->file_path))
                     : null,
 
                 'file_available' => $fileAvailable,

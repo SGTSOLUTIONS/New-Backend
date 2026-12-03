@@ -13,7 +13,12 @@ class EmployeePayslip extends Model
         'employee_id',
         'month',
         'year',
+        'working_days',     // Added
+        'lop_days',         // Added
+        'paid_date',        // Added
         'file_path',
+        'file_name',        // Added
+        'status',           // Added
         'gross_salary',
         'deductions',
         'net_salary',
@@ -25,6 +30,9 @@ class EmployeePayslip extends Model
         return [
             'month' => 'integer',
             'year' => 'integer',
+            'working_days' => 'decimal:1',  // Added (supports 0.5)
+            'lop_days' => 'decimal:1',      // Added
+            'paid_date' => 'date',          // Added
             'gross_salary' => 'decimal:2',
             'deductions' => 'decimal:2',
             'net_salary' => 'decimal:2',

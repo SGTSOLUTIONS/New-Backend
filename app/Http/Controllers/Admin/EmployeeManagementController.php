@@ -80,6 +80,12 @@ class EmployeeManagementController extends Controller
             'designation' => 'nullable|string|max:100',
             'joining_date' => 'nullable|date',
 
+            // Payroll & Bank Information
+            'uan_number' => 'nullable|string|max:20',
+            'esi_number' => 'nullable|string|max:20',
+            'bank_name' => 'nullable|string|max:100',
+            'account_number' => 'nullable|string|max:30',
+
             // Emergency contact information
             'emergency_contact' => 'nullable|string|max:20',
             'emergency_contact_name' => 'nullable|string|max:255',
@@ -107,6 +113,13 @@ class EmployeeManagementController extends Controller
                 'designation' => $validated['designation'] ?? null,
                 'joining_date' => $validated['joining_date'] ?? null,
                 'employment_status' => 'active',
+
+                // New Payroll fields
+                'uan_number' => $validated['uan_number'] ?? null,
+                'esi_number' => $validated['esi_number'] ?? null,
+                'bank_name' => $validated['bank_name'] ?? null,
+                'account_number' => $validated['account_number'] ?? null,
+
                 'emergency_contact' => $validated['emergency_contact'] ?? null,
                 'emergency_contact_name' => $validated['emergency_contact_name'] ?? null,
                 'emergency_contact_relationship' => $validated['emergency_contact_relationship'] ?? null,
@@ -171,6 +184,12 @@ class EmployeeManagementController extends Controller
             'joining_date' => 'sometimes|nullable|date',
             'employment_status' => 'sometimes|required|in:active,inactive,resigned',
 
+            // Payroll & Bank Information
+            'uan_number' => 'sometimes|nullable|string|max:20',
+            'esi_number' => 'sometimes|nullable|string|max:20',
+            'bank_name' => 'sometimes|nullable|string|max:100',
+            'account_number' => 'sometimes|nullable|string|max:30',
+
             // Emergency contact information
             'emergency_contact' => 'sometimes|nullable|string|max:20',
             'emergency_contact_name' => 'sometimes|nullable|string|max:255',
@@ -197,6 +216,10 @@ class EmployeeManagementController extends Controller
                     'designation',
                     'joining_date',
                     'employment_status',
+                    'uan_number',       // Added
+                    'esi_number',       // Added
+                    'bank_name',        // Added
+                    'account_number',   // Added
                     'emergency_contact',
                     'emergency_contact_name',
                     'emergency_contact_relationship',

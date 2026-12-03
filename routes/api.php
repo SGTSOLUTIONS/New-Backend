@@ -183,6 +183,17 @@ Route::middleware(['auth:sanctum', 'role:leader,admin'])
             [AdminEmployeePayslipController::class, 'statistics']
         );
 
+        // NEW PAYSLIP ROUTES ADDED HERE
+        Route::post(
+            '/payslips/generate',
+            [AdminEmployeePayslipController::class, 'generate']
+        );
+
+        Route::get(
+            '/payslips/{payslip}/download',
+            [AdminEmployeePayslipController::class, 'download']
+        );
+
         Route::apiResource(
             'payslips',
             AdminEmployeePayslipController::class

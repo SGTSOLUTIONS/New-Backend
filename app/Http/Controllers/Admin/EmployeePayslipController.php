@@ -11,6 +11,9 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Throwable;
 
+// ADDED FOR PDF GENERATION
+use Barryvdh\DomPDF\Facade\Pdf;
+
 class EmployeePayslipController extends Controller
 {
     /*
@@ -164,6 +167,8 @@ class EmployeePayslipController extends Controller
                     'file_path' => $filePath,
 
                     'uploaded_by' => $request->user()->id,
+
+                    'status' => 'uploaded', // Added status for manual uploads
 
                 ]);
 
@@ -393,5 +398,120 @@ class EmployeePayslipController extends Controller
                     ->sum('net_salary'),
             ],
         ]);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | 7. GENERATE PAYSLIP (NEW)
+    |--------------------------------------------------------------------------
+    */
+
+    public function generate(Request $request)
+    {
+        $validated = $request->validate([
+            'employee_id' => 'required|integer|exists:employees,id',
+            'month' => 'required|integer|between:1,12',
+            'year' => 'required|integer|min:2000|max:2100',
+
+            'working_days' => 'required|numeric|min:1|max:31',
+            'lop_days' => 'required|numeric|min:0',
+
+            'gross_salary' => 'required|numeric|min:0',
+            'deductions' => 'nullable|numeric|min:0',
+
+            'paid_date' => 'nullable|date',
+            'status' => 'nullable|string|in:pending,generated,paid',
+        ]);
+
+        $employee = Employee::with('user')->findOrFail($validated['employee_id']);
+
+        // 1. Calculate LOP Deduction and Net Salary
+        $lopDays = $validated['lop_days'];
+        $workingDays = $validated['working_days'];
+        $grossSalary = $validated['gross_salary'];
+        $otherDeductions = $validated['deductions'] ?? 0;
+
+        // LOP Formula: (Gross / Working Days) * LOP Days
+        $lopDeduction = ($grossSalary / $workingDays) * $lopDays;
+
+        // Total Deductions = Other Deductions + LOP Deduction
+        $totalDeductions = $otherDeductions + $lopDeduction;
+
+        // Net Salary = Gross - Total Deductions
+        $netSalary = $grossSalary - $totalDeductions;
+
+        if ($netSalary < 0) $netSalary = 0;
+
+        // 2. Find existing or create new record
+        $payslip = EmployeePayslip::firstOrNew([
+            'employee_id' => $employee->id,
+            'month' => $validated['month'],
+            'year' => $validated['year'],
+        ]);
+
+        // 3. Fill the data
+        $payslip->fill([
+            'working_days' => $workingDays,
+            'lop_days' => $lopDays,
+            'paid_date' => $validated['paid_date'] ?? now(),
+            'status' => $validated['status'] ?? 'generated',
+            'gross_salary' => $grossSalary,
+            'deductions' => $totalDeductions,
+            'net_salary' => $netSalary,
+            'uploaded_by' => $request->user()->id,
+        ]);
+
+        // 4. Generate the PDF using DomPDF
+        // Temporarily attach employee data for the Blade file
+        $payslip->setRelation('employee', $employee);
+
+        $pdf = Pdf::loadView('payslips.pdf', compact('payslip'));
+
+        // 5. Save the PDF to private storage
+        $fileName = 'Payslip-' . $employee->employee_code . '-' . $validated['year'] . '-' . $validated['month'] . '.pdf';
+        $filePath = 'employee-payslips/' . $employee->employee_code . '/' . $fileName;
+
+        Storage::disk('local')->put($filePath, $pdf->output());
+
+        // 6. Final save to DB
+        $payslip->file_path = $filePath;
+        $payslip->file_name = $fileName;
+        $payslip->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Payslip generated successfully.',
+            'data' => $payslip->load(['employee.user'])
+        ], 201);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | 8. DOWNLOAD PAYSLIP (ADMIN) (NEW)
+    |--------------------------------------------------------------------------
+    */
+
+    public function download(EmployeePayslip $payslip)
+    {
+        $disk = Storage::disk('local');
+
+        if (!$payslip->file_path || !$disk->exists($payslip->file_path)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Payslip PDF file not found.',
+            ], 404);
+        }
+
+        $downloadName = $payslip->file_name ?? 'Payslip.pdf';
+
+        return $disk->download(
+            $payslip->file_path,
+            $downloadName,
+            [
+                'Content-Type' => 'application/pdf',
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, no-store, max-age=0',
+            ]
+        );
     }
 }

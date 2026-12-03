@@ -17,6 +17,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Company Details (Added for Payslip PDF)
+    |--------------------------------------------------------------------------
+    |
+    | These details are used on the generated payslip PDF. You can modify
+    | them directly here or add COMPANY_NAME and COMPANY_ADDRESS to your
+    | .env file to keep them out of version control.
+    |
+    */
+
+    'company_name' => env('COMPANY_NAME', 'Acme Corp Pvt Ltd'),
+    'company_address' => env('COMPANY_ADDRESS', '123 Business Park, Tech City, India 400001'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
     |
