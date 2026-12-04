@@ -45,6 +45,12 @@ class EmployeeProfileController extends Controller
                 'joining_date' => $employee->joining_date?->format('Y-m-d'),
                 'employment_status' => $employee->employment_status,
 
+                // Statutory & Bank Information (ADDED)
+                'uan_number' => $employee->uan_number,
+                'esi_number' => $employee->esi_number,
+                'bank_name' => $employee->bank_name,
+                'account_number' => $employee->account_number,
+
                 // Emergency contact information
                 'emergency_contact' => $employee->emergency_contact,
                 'emergency_contact_name' => $employee->emergency_contact_name,

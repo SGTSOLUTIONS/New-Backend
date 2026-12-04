@@ -173,6 +173,7 @@ class EmployeeManagementController extends Controller
                 'max:255',
                 Rule::unique('users', 'email')->ignore($employee->user_id),
             ],
+            'password' => 'sometimes|nullable|string|min:8', // ADDED PASSWORD VALIDATION
             'phone' => 'sometimes|nullable|string|max:20',
             'address' => 'sometimes|nullable|string|max:500',
 
@@ -198,12 +199,18 @@ class EmployeeManagementController extends Controller
         ]);
 
         DB::transaction(function () use ($validated, $employee) {
+            // Include password in the array_flip list
             $userFields = array_intersect_key(
                 $validated,
-                array_flip(['name', 'email', 'phone', 'address'])
+                array_flip(['name', 'email', 'phone', 'address', 'password'])
             );
 
             if (!empty($userFields)) {
+                // If the password is present but empty/null, remove it so we don't overwrite the existing password
+                if (isset($userFields['password']) && empty($userFields['password'])) {
+                    unset($userFields['password']);
+                }
+
                 $employee->user->update($userFields);
             }
 
@@ -216,10 +223,10 @@ class EmployeeManagementController extends Controller
                     'designation',
                     'joining_date',
                     'employment_status',
-                    'uan_number',       // Added
-                    'esi_number',       // Added
-                    'bank_name',        // Added
-                    'account_number',   // Added
+                    'uan_number',
+                    'esi_number',
+                    'bank_name',
+                    'account_number',
                     'emergency_contact',
                     'emergency_contact_name',
                     'emergency_contact_relationship',

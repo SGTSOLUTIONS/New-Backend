@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Http\Request; // <-- ADDED FOR THE /user ROUTE
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProjectController;
@@ -39,6 +40,23 @@ Route::middleware('auth:sanctum')->post(
     '/logout',
     [AuthController::class, 'logout']
 );
+
+// ======================================================
+// ADMIN PROFILE ROUTES (NEW)
+// ======================================================
+
+// Get the logged-in user's data
+Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
+    return response()->json([
+        'success' => true,
+        'data' => $request->user()
+    ]);
+});
+
+// Update the logged-in admin's profile
+Route::middleware(['auth:sanctum', 'role:leader,admin'])->group(function () {
+    Route::put('/admin/profile', [AuthController::class, 'updateProfile']);
+});
 
 
 // ======================================================

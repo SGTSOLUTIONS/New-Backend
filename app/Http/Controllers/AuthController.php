@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule; // ADDED for email validation
 use App\Models\User;
 
 class AuthController extends Controller
@@ -105,5 +106,48 @@ class AuthController extends Controller
             'success' => true,
             'message' => 'Logout successful',
         ], 200);
+    }
+
+    // ======================================================
+    // UPDATE PROFILE (ADMIN)
+    // ======================================================
+
+    public function updateProfile(Request $request)
+    {
+        $user = $request->user();
+
+        // Validate the incoming request
+        $validated = $request->validate([
+            'name' => 'sometimes|required|string|max:255',
+            'email' => [
+                'sometimes',
+                'required',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($user->id),
+            ],
+            'password' => 'sometimes|nullable|string|min:8',
+        ]);
+
+        // Update Name and Email
+        if (isset($validated['name'])) {
+            $user->name = $validated['name'];
+        }
+        if (isset($validated['email'])) {
+            $user->email = $validated['email'];
+        }
+
+        // Update Password only if provided
+        if (!empty($validated['password'])) {
+            $user->password = $validated['password']; // Automatically hashed by User model cast
+        }
+
+        $user->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Profile updated successfully.',
+            'data' => $user
+        ]);
     }
 }
