@@ -5,8 +5,9 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rule; // ADDED for email validation
+use Illuminate\Validation\Rule;
 use App\Models\User;
+use App\Models\ActivityLog; // <-- ADDED
 
 class AuthController extends Controller
 {
@@ -69,6 +70,16 @@ class AuthController extends Controller
         if ($user->role === 'employee') {
             $employeeCode = $user->employee?->employee_code;
         }
+
+        // ==========================================
+        // LOG THE ACTIVITY (NEW)
+        // ==========================================
+        ActivityLog::create([
+            'user_id' => $user->id,
+            'action' => 'Logged In',
+            'description' => ucfirst($user->role) . ' logged into the portal.',
+            'ip_address' => $request->ip(),
+        ]);
 
         // Login successful
         return response()->json([
@@ -143,6 +154,21 @@ class AuthController extends Controller
         }
 
         $user->save();
+
+        // ==========================================
+        // LOG THE ACTIVITY (NEW)
+        // ==========================================
+        $actionText = "Updated Admin Profile";
+        if (!empty($validated['password'])) {
+            $actionText = "Changed Password";
+        }
+
+        ActivityLog::create([
+            'user_id' => $user->id,
+            'action' => $actionText,
+            'description' => "Admin updated their account credentials.",
+            'ip_address' => $request->ip(),
+        ]);
 
         return response()->json([
             'success' => true,

@@ -111,6 +111,19 @@ Route::middleware(['auth:sanctum', 'role:leader,admin'])
     ->group(function () {
 
         // ==========================================
+        // ACTIVITY LOGS (NEW)
+        // ==========================================
+        Route::get('/activity-logs', function () {
+            $logs = \App\Models\ActivityLog::with('user')
+                ->orderBy('created_at', 'desc')
+                ->take(50)
+                ->get();
+
+            return response()->json(['success' => true, 'data' => $logs]);
+        });
+
+
+        // ==========================================
         // EMPLOYEE MANAGEMENT
         // ==========================================
 
@@ -201,7 +214,6 @@ Route::middleware(['auth:sanctum', 'role:leader,admin'])
             [AdminEmployeePayslipController::class, 'statistics']
         );
 
-        // NEW PAYSLIP ROUTES ADDED HERE
         Route::post(
             '/payslips/generate',
             [AdminEmployeePayslipController::class, 'generate']

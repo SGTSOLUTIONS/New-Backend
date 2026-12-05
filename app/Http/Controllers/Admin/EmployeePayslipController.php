@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Employee;
 use App\Models\EmployeePayslip;
+use App\Models\ActivityLog; // <-- ADDED FOR LOGGING
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -477,6 +478,16 @@ class EmployeePayslipController extends Controller
         $payslip->file_path = $filePath;
         $payslip->file_name = $fileName;
         $payslip->save();
+
+        // ==========================================
+        // LOG THE ACTIVITY (NEW)
+        // ==========================================
+        ActivityLog::create([
+            'user_id' => $request->user()->id,
+            'action' => 'Generated Payslip',
+            'description' => "Generated payslip for {$employee->user->name} ({$validated['month']}/{$validated['year']}).",
+            'ip_address' => $request->ip(),
+        ]);
 
         return response()->json([
             'success' => true,

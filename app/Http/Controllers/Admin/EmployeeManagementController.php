@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\Employee;
+use App\Models\ActivityLog; // <-- ADDED FOR LOGGING
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -129,6 +130,16 @@ class EmployeeManagementController extends Controller
             return $employee->load('user');
         });
 
+        // ==========================================
+        // LOG THE ACTIVITY (NEW)
+        // ==========================================
+        ActivityLog::create([
+            'user_id' => $request->user()->id,
+            'action' => 'Created Employee',
+            'description' => "Added new employee: {$employee->user->name} ({$employee->employee_code}).",
+            'ip_address' => $request->ip(),
+        ]);
+
         return response()->json([
             'success' => true,
             'message' => 'Employee created successfully.',
@@ -173,7 +184,7 @@ class EmployeeManagementController extends Controller
                 'max:255',
                 Rule::unique('users', 'email')->ignore($employee->user_id),
             ],
-            'password' => 'sometimes|nullable|string|min:8', // ADDED PASSWORD VALIDATION
+            'password' => 'sometimes|nullable|string|min:8',
             'phone' => 'sometimes|nullable|string|max:20',
             'address' => 'sometimes|nullable|string|max:500',
 
@@ -240,6 +251,21 @@ class EmployeeManagementController extends Controller
         });
 
         $updatedEmployee = $employee->fresh()->load('user');
+
+        // ==========================================
+        // LOG THE ACTIVITY (NEW)
+        // ==========================================
+        $actionText = "Updated Employee";
+        if (isset($validated['password']) && !empty($validated['password'])) {
+            $actionText = "Changed Employee Password";
+        }
+
+        ActivityLog::create([
+            'user_id' => $request->user()->id,
+            'action' => $actionText,
+            'description' => "Updated profile for employee: {$updatedEmployee->user->name}.",
+            'ip_address' => $request->ip(),
+        ]);
 
         return response()->json([
             'success' => true,
