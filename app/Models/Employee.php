@@ -12,10 +12,10 @@ class Employee extends Model
     protected $fillable = [
         'user_id',
         'employee_code',
-        'uan_number',       // Added
-        'esi_number',       // Added
-        'bank_name',        // Added
-        'account_number',   // Added
+        'uan_number',
+        'esi_number',
+        'bank_name',
+        'account_number',
         'date_of_birth',
         'gender',
         'department',

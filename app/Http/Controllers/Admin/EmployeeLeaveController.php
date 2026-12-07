@@ -7,7 +7,6 @@ use App\Models\Employee;
 use App\Models\EmployeeLeave;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use InvalidArgumentException;
 
@@ -127,6 +126,26 @@ class EmployeeLeaveController extends Controller
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
 
+        // ==========================================
+        // AUTO-CHECK FOR MONTHLY LIMIT
+        // ==========================================
+        $year = $fromDate->year;
+        $month = $fromDate->month;
+
+        // How many paid leaves have they already taken in this specific month?
+        $paidLeavesThisMonth = EmployeeLeave::where('employee_id', $employee->id)
+            ->whereYear('from_date', $year)
+            ->whereMonth('from_date', $month)
+            ->where('status', 'approved')
+            ->where('leave_category', 'paid')
+            ->sum('total_days');
+
+        // If they already took 1 paid leave this month, force this one to Unpaid
+        if ($validated['leave_category'] === 'paid' && $paidLeavesThisMonth >= 1) {
+            $validated['leave_category'] = 'unpaid';
+            $validated['remarks'] = trim(($validated['remarks'] ?? '') . " (Auto-switched to Unpaid: 1 Paid Leave per month limit reached.)");
+        }
+
         $leave = EmployeeLeave::create([
             'employee_id' => $employee->id,
             'leave_type' => $validated['leave_type'],
@@ -207,6 +226,26 @@ class EmployeeLeaveController extends Controller
             }
         }
 
+        // If Admin changes it to "Paid", double check the limit
+        if (isset($updateData['leave_category']) && $updateData['leave_category'] === 'paid' && $leaveRecord->leave_category !== 'paid') {
+            $year = $fromDate->year;
+            $month = $fromDate->month;
+
+            // Count other paid leaves in this month (excluding this current one)
+            $paidLeavesThisMonth = EmployeeLeave::where('employee_id', $leaveRecord->employee_id)
+                ->whereYear('from_date', $year)
+                ->whereMonth('from_date', $month)
+                ->where('status', 'approved')
+                ->where('leave_category', 'paid')
+                ->where('id', '!=', $leaveRecord->id)
+                ->sum('total_days');
+
+            if ($paidLeavesThisMonth >= 1) {
+                $updateData['leave_category'] = 'unpaid';
+                $updateData['remarks'] = trim(($updateData['remarks'] ?? '') . " (Auto-switched to Unpaid: 1 Paid Leave per month limit reached.)");
+            }
+        }
+
         $leaveRecord->update($updateData);
 
         $updatedLeave = EmployeeLeave::with(['employee.user', 'enteredBy'])->findOrFail($leaveRecord->id);
@@ -222,6 +261,7 @@ class EmployeeLeaveController extends Controller
     {
         $leaveRecord = EmployeeLeave::findOrFail($leave);
         $leaveRecord->delete();
+
         return response()->json(['success' => true, 'message' => 'Employee leave record deleted successfully.']);
     }
 

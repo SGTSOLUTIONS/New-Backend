@@ -36,20 +36,35 @@ class EmployeeDashboardController extends Controller
             'leave' => (clone $attendanceQuery)->whereRaw('LOWER(status) = ?', ['leave'])->count(),
         ];
 
-        $leaveQuery = $employee->leaves()->whereYear('from_date', $year);
+        // ==========================================
+        // DYNAMIC LEAVE BALANCE (1 per month)
+        // ==========================================
+
+        // 1. Leaves earned = 1 per month passed this year
+        $leavesEarned = $month;
+
+        // 2. Leaves used = Sum of all Approved + Paid leaves from Jan to Today
+        $leavesUsed = $employee->leaves()
+            ->whereYear('from_date', $year)
+            ->where('status', 'approved')
+            ->where('leave_category', 'paid')
+            ->sum('total_days');
+
+        // 3. Calculate remaining (Min: 0)
+        $remaining = $leavesEarned - $leavesUsed;
+        if ($remaining < 0) $remaining = 0;
+
+        // 4. Pending requests
+        $pendingRequests = $employee->leaves()
+            ->whereYear('from_date', $year)
+            ->where('status', 'pending')
+            ->count();
 
         $leave = [
-            'total' => (clone $leaveQuery)->sum('total_days'),
-            'used' => (clone $leaveQuery)
-                ->where('status', 'approved')
-                ->where(function ($query) {
-                    $query->whereNull('leave_category')
-                        ->orWhere('leave_category', 'paid');
-                })
-                ->sum('total_days'),
-            'pending' => (clone $leaveQuery)->where('status', 'pending')->count(),
-            // Annual entitlement is not defined in the supplied employee data.
-            'remaining' => null,
+            'total' => 12, // Total allowed for the year
+            'used' => (float) $leavesUsed,
+            'remaining' => (float) $remaining,
+            'pending' => $pendingRequests,
         ];
 
         $currentSalary = $employee->salaries()
