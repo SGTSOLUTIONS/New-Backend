@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use App\Models\User;
-use App\Models\ActivityLog; // <-- ADDED
+use App\Models\ActivityLog;
 
 class AuthController extends Controller
 {
@@ -18,7 +18,6 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            // Accept either email or employee code
             'email' => 'required|string|max:255',
             'password' => 'required|string|min:6',
         ]);
@@ -71,9 +70,7 @@ class AuthController extends Controller
             $employeeCode = $user->employee?->employee_code;
         }
 
-        // ==========================================
-        // LOG THE ACTIVITY (NEW)
-        // ==========================================
+        // Log the activity
         ActivityLog::create([
             'user_id' => $user->id,
             'action' => 'Logged In',
@@ -99,6 +96,7 @@ class AuthController extends Controller
                     ? url('storage/' . $user->profile)
                     : null,
                 'role' => $user->role,
+                'preferences' => $user->preferences, // <-- ADDED
             ],
         ], 200);
     }
@@ -110,7 +108,6 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
-        // Revoke current Sanctum token
         $request->user()->currentAccessToken()?->delete();
 
         return response()->json([
@@ -127,7 +124,6 @@ class AuthController extends Controller
     {
         $user = $request->user();
 
-        // Validate the incoming request
         $validated = $request->validate([
             'name' => 'sometimes|required|string|max:255',
             'email' => [
@@ -140,7 +136,6 @@ class AuthController extends Controller
             'password' => 'sometimes|nullable|string|min:8',
         ]);
 
-        // Update Name and Email
         if (isset($validated['name'])) {
             $user->name = $validated['name'];
         }
@@ -148,16 +143,12 @@ class AuthController extends Controller
             $user->email = $validated['email'];
         }
 
-        // Update Password only if provided
         if (!empty($validated['password'])) {
-            $user->password = $validated['password']; // Automatically hashed by User model cast
+            $user->password = $validated['password'];
         }
 
         $user->save();
 
-        // ==========================================
-        // LOG THE ACTIVITY (NEW)
-        // ==========================================
         $actionText = "Updated Admin Profile";
         if (!empty($validated['password'])) {
             $actionText = "Changed Password";
@@ -174,6 +165,31 @@ class AuthController extends Controller
             'success' => true,
             'message' => 'Profile updated successfully.',
             'data' => $user
+        ]);
+    }
+
+    // ======================================================
+    // UPDATE PREFERENCES (NEW)
+    // ======================================================
+
+    public function updatePreferences(Request $request)
+    {
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'emailNotifications' => 'required|boolean',
+            'systemAlerts' => 'required|boolean',
+            'theme' => 'required|string|in:light,dark',
+        ]);
+
+        // Save the JSON preferences
+        $user->preferences = $validated;
+        $user->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Settings saved successfully.',
+            'data' => $user->preferences
         ]);
     }
 }

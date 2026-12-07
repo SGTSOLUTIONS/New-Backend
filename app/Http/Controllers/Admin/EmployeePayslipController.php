@@ -5,7 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Employee;
 use App\Models\EmployeePayslip;
-use App\Models\ActivityLog; // <-- ADDED FOR LOGGING
+use App\Models\ActivityLog;
+use App\Models\Notification; // <-- ADDED FOR NOTIFICATIONS
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -403,7 +404,7 @@ class EmployeePayslipController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | 7. GENERATE PAYSLIP (NEW)
+    | 7. GENERATE PAYSLIP
     |--------------------------------------------------------------------------
     */
 
@@ -463,7 +464,6 @@ class EmployeePayslipController extends Controller
         ]);
 
         // 4. Generate the PDF using DomPDF
-        // Temporarily attach employee data for the Blade file
         $payslip->setRelation('employee', $employee);
 
         $pdf = Pdf::loadView('payslips.pdf', compact('payslip'));
@@ -480,13 +480,24 @@ class EmployeePayslipController extends Controller
         $payslip->save();
 
         // ==========================================
-        // LOG THE ACTIVITY (NEW)
+        // LOG THE ACTIVITY
         // ==========================================
         ActivityLog::create([
             'user_id' => $request->user()->id,
             'action' => 'Generated Payslip',
             'description' => "Generated payslip for {$employee->user->name} ({$validated['month']}/{$validated['year']}).",
             'ip_address' => $request->ip(),
+        ]);
+
+        // ==========================================
+        // SEND NOTIFICATION TO EMPLOYEE (NEW)
+        // ==========================================
+        Notification::create([
+            'user_id' => $employee->user_id,
+            'title' => 'Payslip Ready',
+            'message' => "Your payslip for month {$validated['month']}, year {$validated['year']} has been generated and is ready for download.",
+            'url' => '/employee/payslips',
+            'is_read' => false,
         ]);
 
         return response()->json([
@@ -498,7 +509,7 @@ class EmployeePayslipController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | 8. DOWNLOAD PAYSLIP (ADMIN) (NEW)
+    | 8. DOWNLOAD PAYSLIP (ADMIN)
     |--------------------------------------------------------------------------
     */
 

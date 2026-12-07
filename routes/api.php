@@ -54,6 +54,9 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 
 Route::middleware(['auth:sanctum', 'role:leader,admin'])->group(function () {
     Route::put('/admin/profile', [AuthController::class, 'updateProfile']);
+
+    // NEW: Update preferences route
+    Route::put('/admin/settings', [AuthController::class, 'updatePreferences']);
 });
 
 
@@ -109,17 +112,15 @@ Route::middleware(['auth:sanctum', 'role:leader,admin'])
     ->group(function () {
 
         // ==========================================
-        // ACTIVITY LOGS (UPDATED WITH FILTERS)
+        // ACTIVITY LOGS
         // ==========================================
         Route::get('/activity-logs', function (Request $request) {
             $query = \App\Models\ActivityLog::with('user')
                 ->orderBy('created_at', 'desc');
 
-            // Filter by specific Date
             if ($request->filled('date')) {
                 $query->whereDate('created_at', $request->date);
             } else {
-                // Filter by Month and Year
                 if ($request->filled('month')) {
                     $query->whereMonth('created_at', $request->month);
                 }
@@ -400,5 +401,29 @@ Route::middleware(['auth:sanctum', 'role:employee'])
             '/documents/{document}/download',
             [EmployeeDocumentController::class, 'download']
         );
+
+
+        // ==========================================
+        // EMPLOYEE NOTIFICATIONS
+        // ==========================================
+
+        Route::get('/notifications', function (Request $request) {
+            $notifications = $request->user()
+                ->notifications()
+                ->orderBy('created_at', 'desc')
+                ->take(10)
+                ->get();
+
+            return response()->json(['success' => true, 'data' => $notifications]);
+        });
+
+        Route::post('/notifications/mark-read', function (Request $request) {
+            $request->user()
+                ->notifications()
+                ->where('is_read', false)
+                ->update(['is_read' => true]);
+
+            return response()->json(['success' => true]);
+        });
 
     });
