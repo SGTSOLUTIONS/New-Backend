@@ -1,7 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Illuminate\Http\Request; // <-- ADDED FOR THE /user ROUTE
+use Illuminate\Http\Request;
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProjectController;
@@ -42,10 +42,9 @@ Route::middleware('auth:sanctum')->post(
 );
 
 // ======================================================
-// ADMIN PROFILE ROUTES (NEW)
+// ADMIN PROFILE ROUTES
 // ======================================================
 
-// Get the logged-in user's data
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return response()->json([
         'success' => true,
@@ -53,7 +52,6 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     ]);
 });
 
-// Update the logged-in admin's profile
 Route::middleware(['auth:sanctum', 'role:leader,admin'])->group(function () {
     Route::put('/admin/profile', [AuthController::class, 'updateProfile']);
 });
@@ -111,13 +109,26 @@ Route::middleware(['auth:sanctum', 'role:leader,admin'])
     ->group(function () {
 
         // ==========================================
-        // ACTIVITY LOGS (NEW)
+        // ACTIVITY LOGS (UPDATED WITH FILTERS)
         // ==========================================
-        Route::get('/activity-logs', function () {
-            $logs = \App\Models\ActivityLog::with('user')
-                ->orderBy('created_at', 'desc')
-                ->take(50)
-                ->get();
+        Route::get('/activity-logs', function (Request $request) {
+            $query = \App\Models\ActivityLog::with('user')
+                ->orderBy('created_at', 'desc');
+
+            // Filter by specific Date
+            if ($request->filled('date')) {
+                $query->whereDate('created_at', $request->date);
+            } else {
+                // Filter by Month and Year
+                if ($request->filled('month')) {
+                    $query->whereMonth('created_at', $request->month);
+                }
+                if ($request->filled('year')) {
+                    $query->whereYear('created_at', $request->year);
+                }
+            }
+
+            $logs = $query->take(100)->get();
 
             return response()->json(['success' => true, 'data' => $logs]);
         });
