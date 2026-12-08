@@ -51,7 +51,7 @@ class AuthController extends Controller
         }
 
         // Allow only supported roles
-        $allowedRoles = ['leader', 'admin', 'employee'];
+        $allowedRoles = ['leader', 'admin', 'employee', 'boss']; // <-- ADDED 'boss'
 
         if (!in_array($user->role, $allowedRoles, true)) {
             return response()->json([
@@ -96,7 +96,7 @@ class AuthController extends Controller
                     ? url('storage/' . $user->profile)
                     : null,
                 'role' => $user->role,
-                'preferences' => $user->preferences, // <-- ADDED
+                'preferences' => $user->preferences,
             ],
         ], 200);
     }
