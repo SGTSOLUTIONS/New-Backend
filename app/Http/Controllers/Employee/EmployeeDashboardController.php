@@ -37,11 +37,11 @@ class EmployeeDashboardController extends Controller
         ];
 
         // ==========================================
-        // DYNAMIC LEAVE BALANCE (1 per month)
+        // LEAVE BALANCE (12 Total, Deduct on Use)
         // ==========================================
 
-        // 1. Leaves earned = 1 per month passed this year
-        $leavesEarned = $month;
+        // 1. Total leaves allowed for the year
+        $leavesEarned = 12;
 
         // 2. Leaves used = Sum of all Approved + Paid leaves from Jan to Today
         $leavesUsed = $employee->leaves()
@@ -61,7 +61,7 @@ class EmployeeDashboardController extends Controller
             ->count();
 
         $leave = [
-            'total' => 12, // Total allowed for the year
+            'total' => 12,
             'used' => (float) $leavesUsed,
             'remaining' => (float) $remaining,
             'pending' => $pendingRequests,

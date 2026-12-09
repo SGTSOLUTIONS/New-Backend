@@ -15,12 +15,16 @@ class EmployeeSalaryController extends Controller
     /**
      * Display employee salary details and salary history.
      */
-    public function show(Employee $employee)
+    public function show(Request $request, Employee $employee)
     {
+        // Get the year from the request, default to the current year
+        $year = $request->query('year', date('Y'));
+
         $employee->load([
             'user',
-            'salaries' => function ($query) {
-                $query->orderByDesc('effective_from');
+            'salaries' => function ($query) use ($year) {
+                $query->whereYear('effective_from', $year)
+                      ->orderByDesc('effective_from');
             },
         ]);
 
@@ -42,7 +46,6 @@ class EmployeeSalaryController extends Controller
             2
         );
 
-        // ADDED LOP TO DEDUCTIONS MATH
         $deductions = round(
             (float) $data['pf'] +
             (float) $data['esi'] +
@@ -80,7 +83,7 @@ class EmployeeSalaryController extends Controller
             'pf' => 'required|numeric|min:0',
             'esi' => 'required|numeric|min:0',
             'professional_tax' => 'required|numeric|min:0',
-            'lop' => 'nullable|numeric|min:0', // <-- ADDED LOP VALIDATION
+            'lop' => 'nullable|numeric|min:0',
             'other_deductions' => 'required|numeric|min:0',
             'effective_from' => 'required|date',
         ]);
@@ -158,7 +161,7 @@ class EmployeeSalaryController extends Controller
                 'pf' => $validated['pf'],
                 'esi' => $validated['esi'],
                 'professional_tax' => $validated['professional_tax'],
-                'lop' => $validated['lop'] ?? 0, // <-- ADDED LOP SAVE
+                'lop' => $validated['lop'] ?? 0,
                 'other_deductions' => $validated['other_deductions'],
 
                 'net_salary' => $calculated['net_salary'],
@@ -197,7 +200,7 @@ class EmployeeSalaryController extends Controller
             'pf' => 'required|numeric|min:0',
             'esi' => 'required|numeric|min:0',
             'professional_tax' => 'required|numeric|min:0',
-            'lop' => 'nullable|numeric|min:0', // <-- ADDED LOP VALIDATION
+            'lop' => 'nullable|numeric|min:0',
             'other_deductions' => 'required|numeric|min:0',
 
             'effective_from' => 'sometimes|required|date',
@@ -323,7 +326,7 @@ class EmployeeSalaryController extends Controller
                 'pf' => $validated['pf'],
                 'esi' => $validated['esi'],
                 'professional_tax' => $validated['professional_tax'],
-                'lop' => $validated['lop'] ?? 0, // <-- ADDED LOP UPDATE
+                'lop' => $validated['lop'] ?? 0,
                 'other_deductions' => $validated['other_deductions'],
 
                 'net_salary' => $calculated['net_salary'],
@@ -416,6 +419,26 @@ class EmployeeSalaryController extends Controller
             'success' => true,
             'message' => 'Salary period ended successfully.',
             'data' => $updatedSalary,
+        ]);
+    }
+
+    /**
+     * Delete an employee salary record.
+     */
+    public function destroy(Employee $employee, EmployeeSalary $salary)
+    {
+        if ((int) $salary->employee_id !== (int) $employee->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Salary record does not belong to this employee.',
+            ], 404);
+        }
+
+        $salary->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Salary record deleted successfully.',
         ]);
     }
 }

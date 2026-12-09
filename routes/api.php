@@ -117,10 +117,14 @@ Route::middleware(['auth:sanctum', 'role:leader,admin'])
         Route::get('/employees/statistics', [EmployeeManagementController::class, 'statistics']);
         Route::get('/employees', [EmployeeManagementController::class, 'index']);
         Route::post('/employees', [EmployeeManagementController::class, 'store']);
+
+        // ADMIN EMPLOYEE SALARY ROUTES
         Route::get('/employees/{employee}/salary', [AdminEmployeeSalaryController::class, 'show']);
         Route::post('/employees/{employee}/salary', [AdminEmployeeSalaryController::class, 'store']);
         Route::put('/employees/{employee}/salary/{salary}', [AdminEmployeeSalaryController::class, 'update']);
         Route::patch('/employees/{employee}/salary/{salary}/end', [AdminEmployeeSalaryController::class, 'end']);
+        Route::delete('/employees/{employee}/salary/{salary}', [AdminEmployeeSalaryController::class, 'destroy']); // <-- ADDED DELETE ROUTE
+
         Route::get('/employees/{employee}', [EmployeeManagementController::class, 'show']);
         Route::put('/employees/{employee}', [EmployeeManagementController::class, 'update']);
 
