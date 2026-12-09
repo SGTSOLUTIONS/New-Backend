@@ -39,22 +39,17 @@ class EmployeeDashboardController extends Controller
         // ==========================================
         // LEAVE BALANCE (12 Total, Deduct on Use)
         // ==========================================
-
-        // 1. Total leaves allowed for the year
         $leavesEarned = 12;
 
-        // 2. Leaves used = Sum of all Approved + Paid leaves from Jan to Today
         $leavesUsed = $employee->leaves()
             ->whereYear('from_date', $year)
             ->where('status', 'approved')
             ->where('leave_category', 'paid')
             ->sum('total_days');
 
-        // 3. Calculate remaining (Min: 0)
         $remaining = $leavesEarned - $leavesUsed;
         if ($remaining < 0) $remaining = 0;
 
-        // 4. Pending requests
         $pendingRequests = $employee->leaves()
             ->whereYear('from_date', $year)
             ->where('status', 'pending')
@@ -67,12 +62,11 @@ class EmployeeDashboardController extends Controller
             'pending' => $pendingRequests,
         ];
 
+        // ==========================================
+        // SALARY (Fallback to Most Recent if None Active)
+        // ==========================================
         $currentSalary = $employee->salaries()
             ->whereDate('effective_from', '<=', $today->toDateString())
-            ->where(function ($query) use ($today) {
-                $query->whereNull('effective_to')
-                    ->orWhereDate('effective_to', '>=', $today->toDateString());
-            })
             ->orderByDesc('effective_from')
             ->first();
 

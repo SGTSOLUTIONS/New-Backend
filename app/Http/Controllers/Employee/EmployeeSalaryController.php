@@ -7,9 +7,6 @@ use Illuminate\Http\Request;
 
 class EmployeeSalaryController extends Controller
 {
-    /**
-     * Get salary details and employee information for the logged-in employee.
-     */
     public function index(Request $request)
     {
         $user = $request->user();
@@ -24,6 +21,10 @@ class EmployeeSalaryController extends Controller
 
         $today = now()->toDateString();
 
+        // ==========================================
+        // FIX: Fallback to latest salary if no active salary
+        // ==========================================
+        // 1. Try to get the currently active salary
         $currentSalary = $employee->salaries()
             ->whereDate('effective_from', '<=', $today)
             ->where(function ($query) use ($today) {
@@ -32,6 +33,14 @@ class EmployeeSalaryController extends Controller
             })
             ->orderByDesc('effective_from')
             ->first();
+
+        // 2. If no active salary, grab the most recent salary record
+        if (!$currentSalary) {
+            $currentSalary = $employee->salaries()
+                ->whereDate('effective_from', '<=', $today)
+                ->orderByDesc('effective_from')
+                ->first();
+        }
 
         $salaryHistory = $employee->salaries()
             ->orderByDesc('effective_from')
@@ -48,13 +57,13 @@ class EmployeeSalaryController extends Controller
                     'pf' => (float) $salary->pf,
                     'esi' => (float) $salary->esi,
                     'professional_tax' => (float) $salary->professional_tax,
-                    'lop' => (float) ($salary->lop ?? 0), // <-- ADDED LOP
+                    'lop' => (float) ($salary->lop ?? 0),
                     'other_deductions' => (float) $salary->other_deductions,
                     'total_deductions' => (
                         (float) $salary->pf +
                         (float) $salary->esi +
                         (float) $salary->professional_tax +
-                        (float) ($salary->lop ?? 0) + // <-- ADDED LOP TO TOTAL
+                        (float) ($salary->lop ?? 0) +
                         (float) $salary->other_deductions
                     ),
                     'net_salary' => (float) $salary->net_salary,
@@ -73,7 +82,7 @@ class EmployeeSalaryController extends Controller
         if (!$currentSalary) {
             return response()->json([
                 'success' => true,
-                'message' => 'No active salary record found.',
+                'message' => 'No salary record found.',
                 'data' => [
                     'employee' => $employeeDetails,
                     'has_salary' => false,
@@ -89,13 +98,11 @@ class EmployeeSalaryController extends Controller
         $pf = (float) $currentSalary->pf;
         $esi = (float) $currentSalary->esi;
         $professionalTax = (float) $currentSalary->professional_tax;
-        $lop = (float) ($currentSalary->lop ?? 0); // <-- ADDED LOP
+        $lop = (float) ($currentSalary->lop ?? 0);
         $otherDeductions = (float) $currentSalary->other_deductions;
         $grossSalary = (float) $currentSalary->gross_salary;
 
-        // ADDED LOP TO TOTAL DEDUCTIONS
         $totalDeductions = $pf + $esi + $professionalTax + $lop + $otherDeductions;
-
         $netSalary = (float) $currentSalary->net_salary;
 
         return response()->json([
@@ -117,7 +124,7 @@ class EmployeeSalaryController extends Controller
                     'pf_deduction' => $pf,
                     'esi_deduction' => $esi,
                     'professional_tax' => $professionalTax,
-                    'lop' => $lop, // <-- ADDED LOP TO RESPONSE
+                    'lop' => $lop,
                     'other_deductions' => $otherDeductions,
                     'total_deductions' => $totalDeductions,
                     'net_salary' => $netSalary,
