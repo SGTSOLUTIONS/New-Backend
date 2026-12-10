@@ -55,21 +55,23 @@ Route::middleware(['auth:sanctum', 'role:leader,admin'])->group(function () {
 
 
 // ======================================================
-// PROJECT ROUTES
+// PROJECT ROUTES (NOW SECURED FOR BOSS & ADMIN)
 // ======================================================
 
-Route::post('/projects', [ProjectController::class, 'projectStore']);
-Route::get('/projects', [ProjectController::class, 'projectIndex']);
-Route::get('/projects/{id}', [ProjectController::class, 'projectShow']);
-Route::put('/projects/{id}', [ProjectController::class, 'projectUpdate']);
-Route::delete('/projects/{id}', [ProjectController::class, 'projectDestroy']);
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/projects', [ProjectController::class, 'projectStore']);
+    Route::get('/projects', [ProjectController::class, 'projectIndex']);
+    Route::get('/projects/{id}', [ProjectController::class, 'projectShow']);
+    Route::put('/projects/{id}', [ProjectController::class, 'projectUpdate']);
+    Route::delete('/projects/{id}', [ProjectController::class, 'projectDestroy']);
+});
 
 
 // ======================================================
 // PROJECT INCOME ROUTES
 // ======================================================
 
-Route::prefix('projects/{projectId}/incomes')->group(function () {
+Route::middleware('auth:sanctum')->prefix('projects/{projectId}/incomes')->group(function () {
     Route::get('/', [ProjectIncomeController::class, 'index']);
     Route::post('/', [ProjectIncomeController::class, 'store']);
     Route::get('/{incomeId}', [ProjectIncomeController::class, 'show']);
@@ -82,7 +84,7 @@ Route::prefix('projects/{projectId}/incomes')->group(function () {
 // PROJECT EXPENSE ROUTES
 // ======================================================
 
-Route::prefix('projects/{projectId}/expenses')->group(function () {
+Route::middleware('auth:sanctum')->prefix('projects/{projectId}/expenses')->group(function () {
     Route::get('/', [ProjectExpenseController::class, 'index']);
     Route::post('/', [ProjectExpenseController::class, 'store']);
     Route::get('/{expenseId}', [ProjectExpenseController::class, 'show']);
@@ -96,7 +98,7 @@ Route::prefix('projects/{projectId}/expenses')->group(function () {
 // ADMIN ROUTES
 // ======================================================
 
-Route::middleware(['auth:sanctum', 'role:leader,admin'])
+Route::middleware(['auth:sanctum', 'role:leader,admin,boss']) // <-- Added boss
     ->prefix('admin')
     ->group(function () {
 
@@ -123,7 +125,7 @@ Route::middleware(['auth:sanctum', 'role:leader,admin'])
         Route::post('/employees/{employee}/salary', [AdminEmployeeSalaryController::class, 'store']);
         Route::put('/employees/{employee}/salary/{salary}', [AdminEmployeeSalaryController::class, 'update']);
         Route::patch('/employees/{employee}/salary/{salary}/end', [AdminEmployeeSalaryController::class, 'end']);
-        Route::delete('/employees/{employee}/salary/{salary}', [AdminEmployeeSalaryController::class, 'destroy']); // <-- ADDED DELETE ROUTE
+        Route::delete('/employees/{employee}/salary/{salary}', [AdminEmployeeSalaryController::class, 'destroy']);
 
         Route::get('/employees/{employee}', [EmployeeManagementController::class, 'show']);
         Route::put('/employees/{employee}', [EmployeeManagementController::class, 'update']);
