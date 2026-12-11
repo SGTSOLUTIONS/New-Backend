@@ -98,7 +98,7 @@ Route::middleware('auth:sanctum')->prefix('projects/{projectId}/expenses')->grou
 // ADMIN ROUTES
 // ======================================================
 
-Route::middleware(['auth:sanctum', 'role:leader,admin,boss']) // <-- Added boss
+Route::middleware(['auth:sanctum', 'role:leader,admin,boss'])
     ->prefix('admin')
     ->group(function () {
 
@@ -215,8 +215,11 @@ Route::middleware(['auth:sanctum', 'role:boss,leader,admin'])
             $activeProjects = \App\Models\Project::whereIn('status', ['pending', 'active'])->count();
             $totalTasks = 0;
             $teamMembers = \App\Models\User::where('role', 'employee')->count();
-            $totalRevenue = \App\Models\ProjectIncome::sum('amount') ?? 0;
-            $totalExpenses = \App\Models\ProjectExpense::sum('amount') ?? 0;
+
+            // ✅ THIS IS THE FIX: Summing total_income and total_expense directly from the projects table
+            $totalRevenue = \App\Models\Project::sum('total_income') ?? 0;
+            $totalExpenses = \App\Models\Project::sum('total_expense') ?? 0;
+
             $profit = $totalRevenue - $totalExpenses;
             $completed = \App\Models\Project::where('status', 'completed')->count();
             $inProgress = \App\Models\Project::whereIn('status', ['active', 'pending'])->count();
