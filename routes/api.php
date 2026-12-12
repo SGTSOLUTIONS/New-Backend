@@ -102,6 +102,20 @@ Route::middleware(['auth:sanctum', 'role:leader,admin,boss'])
     ->prefix('admin')
     ->group(function () {
 
+        // ✅ NEW: Admin Dashboard Stats
+        Route::get('/dashboard-stats', function () {
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'totalProjects' => \App\Models\Project::count(),
+                    'activeProjects' => \App\Models\Project::whereIn('status', ['In Progress', 'Pending'])->count(),
+                    'completedProjects' => \App\Models\Project::where('status', 'Completed')->count(),
+                    'pendingProjects' => \App\Models\Project::where('status', 'Pending')->count(),
+                    'onHoldProjects' => \App\Models\Project::where('status', 'On Hold')->count(),
+                ]
+            ]);
+        });
+
         // Activity Logs
         Route::get('/activity-logs', function (Request $request) {
             $query = \App\Models\ActivityLog::with('user')->orderBy('created_at', 'desc');
@@ -212,17 +226,22 @@ Route::middleware(['auth:sanctum', 'role:boss,leader,admin'])
 
         // Dashboard Stats
         Route::get('/dashboard-stats', function () {
-            $activeProjects = \App\Models\Project::whereIn('status', ['pending', 'active'])->count();
-            $totalTasks = 0;
+
+            // Counts based on your exact React/DB status text
+            $activeProjects = \App\Models\Project::whereIn('status', ['Pending', 'In Progress'])->count();
+            $totalTasks = 0; // Update this if you add a tasks table later
             $teamMembers = \App\Models\User::where('role', 'employee')->count();
 
-            // ✅ THIS IS THE FIX: Summing total_income and total_expense directly from the projects table
+            // Financials
             $totalRevenue = \App\Models\Project::sum('total_income') ?? 0;
             $totalExpenses = \App\Models\Project::sum('total_expense') ?? 0;
-
             $profit = $totalRevenue - $totalExpenses;
-            $completed = \App\Models\Project::where('status', 'completed')->count();
-            $inProgress = \App\Models\Project::whereIn('status', ['active', 'pending'])->count();
+
+            // Project Statuses
+            $completed = \App\Models\Project::where('status', 'Completed')->count();
+            $inProgress = \App\Models\Project::where('status', 'In Progress')->count();
+            $pending = \App\Models\Project::where('status', 'Pending')->count();
+            $totalProjects = \App\Models\Project::count();
 
             return response()->json([
                 'success' => true,
@@ -233,10 +252,11 @@ Route::middleware(['auth:sanctum', 'role:boss,leader,admin'])
                     'revenue' => (float) $totalRevenue,
                     'expenses' => (float) $totalExpenses,
                     'profit' => (float) $profit,
+                    'totalProjects' => $totalProjects,
                     'projectStatus' => [
                         'completed' => $completed,
                         'in_progress' => $inProgress,
-                        'pending' => 0
+                        'pending' => $pending
                     ]
                 ]
             ]);
@@ -281,5 +301,3 @@ Route::middleware(['auth:sanctum', 'role:boss,leader,admin'])
         });
 
     });
-
-
